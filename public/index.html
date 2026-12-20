@@ -1,0 +1,197 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TOLGOGE PROXIES</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial;background:#f3f7ff;color:#142238}
+header{background:#092b55;color:white;padding:22px;text-align:center}
+.hero{background:#0b5ed7;color:white;text-align:center;padding:55px 15px}
+section{padding:25px 16px;max-width:850px;margin:auto}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:15px}
+.card{background:white;padding:22px;border-radius:14px;box-shadow:0 3px 15px #0001}
+.price{font-size:30px;color:#0b5ed7;font-weight:bold}
+button{background:#0b5ed7;color:white;border:0;padding:12px 18px;border-radius:8px;cursor:pointer}
+input,textarea{width:100%;padding:12px;margin:8px 0;border:1px solid #ccd5e5;border-radius:8px}
+.panel{background:white;padding:20px;border-radius:14px;margin-top:15px}
+#messages{height:220px;overflow:auto;background:#edf3fc;padding:12px;margin:12px 0;border-radius:10px}
+.msg{padding:9px;margin:7px 0;background:white;border-radius:8px;overflow-wrap:anywhere}
+.me{background:#d6e8ff;text-align:right}
+.review{border-bottom:1px solid #ddd;padding:12px 0}
+footer{text-align:center;background:#092b55;color:white;padding:20px}
+</style>
+</head>
+<body>
+
+<header>
+<h2>TOLGOGE PROXIES</h2>
+<p>Premium Proxy Services</p>
+</header>
+
+<div class="hero">
+<h1>Welcome to TOLGOGE PROXIES</h1>
+<p>Affordable proxy packages. Contact our support team to request yours.</p>
+</div>
+
+<section id="prices">
+<h2>Proxy Packages</h2>
+<div class="cards">
+<div class="card">
+<h3>750MB</h3>
+<div class="price">$3.50</div>
+<button onclick="request('750MB - $3.50')">Request Proxy</button>
+</div>
+<div class="card">
+<h3>2GB</h3>
+<div class="price">$8.50</div>
+<p>$4.25/GB</p>
+<button onclick="request('2GB - $8.50')">Request Proxy</button>
+</div>
+<div class="card">
+<h3>50GB Monthly</h3>
+<div class="price">$140</div>
+<p>$2.80/GB</p>
+<button onclick="request('50GB Monthly - $140')">Request Proxy</button>
+</div>
+</div>
+</section>
+
+<section id="chat">
+<h2>Chat With Support</h2>
+<div class="panel">
+<input id="username" placeholder="Enter your username">
+<button onclick="startChat()">Start Chat</button>
+<div id="chatbox" hidden>
+<div id="messages"></div>
+<textarea id="message" placeholder="Write your message..."></textarea>
+<button onclick="sendMessage()">Send Message</button>
+</div>
+<p id="status"></p>
+</div>
+</section>
+
+<section id="reviews">
+<h2>Customer Reviews</h2>
+<div class="panel">
+<input id="reviewName" placeholder="Your username">
+<textarea id="reviewText" placeholder="Write your honest review"></textarea>
+<button onclick="submitReview()">Submit Review</button>
+<p id="reviewStatus"></p>
+<div id="reviewsList"></div>
+</div>
+</section>
+
+<footer>
+<p>© 2026 TOLGOGE PROXIES</p>
+</footer>
+
+<script>
+let sessionId=null;
+let lastId=0;
+
+function request(pkg){
+document.getElementById("message").value="I want to request "+pkg;
+document.getElementById("chat").scrollIntoView();
+document.getElementById("username").focus();
+}
+
+async function startChat(){
+let username=document.getElementById("username").value.trim();
+if(!/^[a-zA-Z0-9_]{2,30}$/.test(username)){
+document.getElementById("status").textContent="Enter a valid username.";
+return;
+}
+let key=localStorage.getItem("tolgogeKey");
+if(!key){
+key=crypto.randomUUID();
+localStorage.setItem("tolgogeKey",key);
+}
+try{
+let r=await fetch("/api/session",{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({username,clientKey:key})
+});
+let d=await r.json();
+if(!r.ok)throw Error(d.error);
+sessionId=d.sessionId;
+document.getElementById("chatbox").hidden=false;
+document.getElementById("status").textContent="Chat started.";
+loadMessages();
+}catch(e){document.getElementById("status").textContent=e.message;}
+}
+
+async function sendMessage(){
+let body=document.getElementById("message").value.trim();
+if(!sessionId||!body)return;
+try{
+let r=await fetch("/api/messages",{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({sessionId,body})
+});
+let d=await r.json();
+if(!r.ok)throw Error(d.error);
+document.getElementById("message").value="";
+loadMessages();
+}catch(e){document.getElementById("status").textContent=e.message;}
+}
+
+async function loadMessages(){
+if(!sessionId)return;
+try{
+let r=await fetch("/api/messages?sessionId="+encodeURIComponent(sessionId)+"&after="+lastId);
+let d=await r.json();
+d.messages.forEach(m=>{
+lastId=m.id;
+let div=document.createElement("div");
+div.className="msg "+(m.sender==="visitor"?"me":"");
+div.textContent=(m.sender==="visitor"?"You: ":"Support: ")+m.body;
+document.getElementById("messages").appendChild(div);
+});
+}catch(e){}
+}
+setInterval(loadMessages,3000);
+
+async function submitReview(){
+let username=document.getElementById("reviewName").value.trim();
+let body=document.getElementById("reviewText").value.trim();
+try{
+let r=await fetch("/api/reviews",{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({username,body})
+});
+let d=await r.json();
+if(!r.ok)throw Error(d.error);
+document.getElementById("reviewStatus").textContent=d.message;
+document.getElementById("reviewName").value="";
+document.getElementById("reviewText").value="";
+}catch(e){document.getElementById("reviewStatus").textContent=e.message;}
+}
+
+async function loadReviews(){
+try{
+let r=await fetch("/api/reviews");
+let d=await r.json();
+let list=document.getElementById("reviewsList");
+list.replaceChildren();
+d.reviews.forEach(review=>{
+let div=document.createElement("div");
+div.className="review";
+let name=document.createElement("b");
+name.textContent="@"+review.username;
+let text=document.createElement("p");
+text.textContent=review.body;
+div.append(name,text);
+list.appendChild(div);
+});
+}catch(e){}
+}
+loadReviews();
+</script>
+</body>
+</html>
